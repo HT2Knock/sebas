@@ -18,7 +18,7 @@ type streamEvent struct {
 	toolName   string
 	toolArgs   string
 	toolResult string
-	history    []message
+	history    []*message
 	typ        eventType
 }
 

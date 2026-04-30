@@ -7,40 +7,53 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
-func formatHistory(messages []message, streamingText string, pendingTool *message) string {
+func formatHistory(m *model) {
+	contentWidth := m.terminalWidth - (viewportPaddingSide * 2)
+	if contentWidth < 10 {
+		contentWidth = 10
+	}
+
 	var b strings.Builder
-	for _, msg := range messages {
+	for i, msg := range m.history {
+		if msg.Rendered != "" {
+			b.WriteString(msg.Rendered)
+			b.WriteString("\n\n")
+			continue
+		}
+
+		var rendered strings.Builder
 		switch msg.Role {
 		case msgUser:
-			b.WriteString(userStyle.Render("You:"))
-			b.WriteString("  ")
-			b.WriteString(msg.Content)
+			rendered.WriteString(userStyle.Width(m.terminalWidth).Render(msg.Content))
 
 		case msgAssistant:
-			b.WriteString(assistantStyle.Render("Assistant:"))
-			b.WriteString("  ")
-			b.WriteString(msg.Content)
+			rendered.WriteString(renderMarkdown(msg.Content, contentWidth))
 
 		case msgToolCall:
-			b.WriteString(toolStyle.Render("  " + symGear + " " + msg.ToolName + "(" + msg.ToolArgs + ")"))
+			rendered.WriteString(toolStyle.Render("  " + symGear + " " + msg.ToolName + "(" + msg.ToolArgs + ")"))
 
 		case msgToolResult:
 			first, _, _ := strings.Cut(msg.Content, "\n")
-			b.WriteString(resultStyle.Render("  " + symArrow + " " + first))
+			rendered.WriteString(resultStyle.Render("  " + symArrow + " " + first))
 		}
+
+		s := rendered.String()
+		m.history[i].Rendered = s
+		b.WriteString(s)
 		b.WriteString("\n\n")
 	}
-	if pendingTool != nil {
-		b.WriteString(toolStyle.Render("  " + symGear + " " + pendingTool.ToolName + "(" + pendingTool.ToolArgs + ")..."))
+
+	if m.pendingTool != nil {
+		b.WriteString(toolStyle.Render("  " + symGear + " " + m.pendingTool.ToolName + "(" + m.pendingTool.ToolArgs + ")..."))
 		b.WriteString("\n\n")
 	}
-	if streamingText != "" {
-		b.WriteString(assistantStyle.Render("Assistant:"))
-		b.WriteString("  ")
-		b.WriteString(streamingText)
+
+	if m.streamText != "" {
+		b.WriteString(renderMarkdown(m.streamText, contentWidth))
 		b.WriteString(cursorStyle.Render(" " + symCursor))
 	}
-	return b.String()
+
+	m.viewport.SetContent(messageStyle.Width(m.terminalWidth).Render(b.String()))
 }
 
 func renderFooter(loading bool, modelName string) string {

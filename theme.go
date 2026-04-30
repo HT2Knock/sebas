@@ -7,6 +7,11 @@ const (
 	colorBlue    = "#7aa2f7"
 	colorGreen   = "#9ece6a"
 	colorComment = "#565f89"
+	colorCyan    = "#7dcfff"
+	colorWhite   = "#c0caf5"
+	colorPurple  = "#bb9af7"
+	colorBlack   = "#1a1b26"
+	colorGrey    = "#a9b1d6"
 )
 
 // Symbols
@@ -29,15 +34,12 @@ const (
 )
 
 var (
-	userStyle      = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color(colorBlue))
-	assistantStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color(colorGreen))
-	toolStyle      = lipgloss.NewStyle().Foreground(lipgloss.Color(colorComment)).Italic(true)
-	resultStyle    = lipgloss.NewStyle().Foreground(lipgloss.Color(colorComment))
-	cursorStyle    = lipgloss.NewStyle().Foreground(lipgloss.Color(colorComment))
-	footerStyle    = lipgloss.NewStyle().Foreground(lipgloss.Color(colorComment))
-	viewportStyle  = lipgloss.NewStyle().Padding(viewportPaddingTop, viewportPaddingSide)
-	inputStyle     = lipgloss.NewStyle().
-			Border(lipgloss.ThickBorder(), true, false, true, false).
-			BorderForeground(lipgloss.Color(colorBlue)).
-			Padding(0, inputPaddingHoriz)
+	userStyle     = lipgloss.NewStyle().Background(lipgloss.Color(colorBlack)).Foreground(lipgloss.Color(colorWhite)).Border(lipgloss.ThickBorder(), false, false, false, true).BorderForeground(lipgloss.Color(colorBlue)).Padding(1, 2)
+	toolStyle     = lipgloss.NewStyle().Foreground(lipgloss.Color(colorComment)).Italic(true)
+	resultStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color(colorComment))
+	cursorStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color(colorComment))
+	footerStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color(colorComment))
+	viewportStyle = lipgloss.NewStyle().Padding(viewportPaddingTop, viewportPaddingSide)
+	inputStyle    = lipgloss.NewStyle().Border(lipgloss.ThickBorder(), true, false, true, false).BorderForeground(lipgloss.Color(colorBlue)).Padding(0, inputPaddingHoriz)
+	messageStyle  = lipgloss.NewStyle().Align(lipgloss.Center)
 )

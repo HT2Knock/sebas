@@ -16,12 +16,13 @@ const (
 type message struct {
 	Role       msgRole
 	Content    string
+	Rendered   string
 	ToolCallID string
 	ToolName   string
 	ToolArgs   string
 }
 
-func buildInput(history []message) responses.ResponseInputParam {
+func buildInput(history []*message) responses.ResponseInputParam {
 	input := make(responses.ResponseInputParam, 0, len(history))
 	for _, msg := range history {
 		switch msg.Role {

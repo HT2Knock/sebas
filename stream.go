@@ -13,7 +13,7 @@ import (
 
 const maxToolRounds = 10
 
-func runStream(ctx context.Context, cfg config, history []message, tools []responses.ToolUnionParam, ch chan<- streamEvent) {
+func runStream(ctx context.Context, cfg config, history []*message, tools []responses.ToolUnionParam, ch chan<- streamEvent) {
 	defer close(ch)
 
 	client := openai.NewClient(
@@ -21,7 +21,7 @@ func runStream(ctx context.Context, cfg config, history []message, tools []respo
 		option.WithBaseURL(cfg.BaseURL),
 	)
 
-	currentHistory := make([]message, len(history))
+	currentHistory := make([]*message, len(history))
 	copy(currentHistory, history)
 
 	for round := 0; round < maxToolRounds; round++ {
@@ -91,7 +91,7 @@ func runStream(ctx context.Context, cfg config, history []message, tools []respo
 		if len(toolCalls) > 0 {
 			text := textBuilder.String()
 			if text != "" {
-				currentHistory = append(currentHistory, message{
+				currentHistory = append(currentHistory, &message{
 					Role:    msgAssistant,
 					Content: text,
 				})
@@ -119,13 +119,13 @@ func runStream(ctx context.Context, cfg config, history []message, tools []respo
 					toolResult: result,
 				}
 
-				currentHistory = append(currentHistory, message{
+				currentHistory = append(currentHistory, &message{
 					Role:       msgToolCall,
 					ToolCallID: tc.callID,
 					ToolName:   tc.name,
 					ToolArgs:   tc.arguments,
 				})
-				currentHistory = append(currentHistory, message{
+				currentHistory = append(currentHistory, &message{
 					Role:       msgToolResult,
 					ToolCallID: tc.callID,
 					Content:    result,
@@ -136,7 +136,7 @@ func runStream(ctx context.Context, cfg config, history []message, tools []respo
 		}
 
 		text := textBuilder.String()
-		currentHistory = append(currentHistory, message{
+		currentHistory = append(currentHistory, &message{
 			Role:    msgAssistant,
 			Content: text,
 		})
@@ -147,7 +147,7 @@ func runStream(ctx context.Context, cfg config, history []message, tools []respo
 	ch <- streamEvent{typ: eventError, err: fmt.Errorf("reached maximum tool call rounds (%d)", maxToolRounds)}
 }
 
-func startStreamCmd(cfg config, history []message) tea.Cmd {
+func startStreamCmd(cfg config, history []*message) tea.Cmd {
 	ch := make(chan streamEvent)
 	go runStream(context.Background(), cfg, history, toolDefs(), ch)
 	return func() tea.Msg {

@@ -15,7 +15,7 @@ type model struct {
 	pendingTool    *message
 	cfg            config
 	streamText     string
-	history        []message
+	history        []*message
 	input          textinput.Model
 	viewport       viewport.Model
 	terminalWidth  int
@@ -32,7 +32,7 @@ func initialModel(cfg config) model {
 	return model{
 		viewport: viewport.Model{},
 		input:    ti,
-		history:  []message{},
+		history:  []*message{},
 		loading:  false,
 		cfg:      cfg,
 	}
@@ -64,7 +64,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (m model) handleKeyPress(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
-	case "ctrl+c", "q":
+	case "ctrl+c":
 		return m, tea.Quit
 	case "enter":
 		if m.loading {
@@ -74,18 +74,18 @@ func (m model) handleKeyPress(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		if prompt == "" {
 			return m, nil
 		}
-		m.history = append(m.history, message{Role: msgUser, Content: prompt})
+		m.history = append(m.history, &message{Role: msgUser, Content: prompt})
 		m.input.SetValue("")
 		m.loading = true
 		m.streamText = ""
 		m.pendingTool = nil
+		formatHistory(&m)
 		return m, startStreamCmd(m.cfg, m.history)
 	default:
 		var cmd tea.Cmd
 		m.input, cmd = m.input.Update(msg)
 		return m, cmd
 	}
-	return m, nil
 }
 
 func (m model) handleStreamEvent(msg streamEventMsg) (tea.Model, tea.Cmd) {
@@ -93,14 +93,14 @@ func (m model) handleStreamEvent(msg streamEventMsg) (tea.Model, tea.Cmd) {
 	switch evt.typ {
 	case eventText:
 		m.streamText = evt.text
-		m.viewport.SetContent(formatHistory(m.history, m.streamText, m.pendingTool))
+		formatHistory(&m)
 		m.viewport.GotoBottom()
 		return m, waitForStreamEvent(m.streamChan)
 
 	case eventTextDone:
-		m.history = append(m.history, message{Role: msgAssistant, Content: evt.text})
+		m.history = append(m.history, &message{Role: msgAssistant, Content: evt.text})
 		m.streamText = ""
-		m.viewport.SetContent(formatHistory(m.history, "", m.pendingTool))
+		formatHistory(&m)
 		m.viewport.GotoBottom()
 		return m, waitForStreamEvent(m.streamChan)
 
@@ -109,24 +109,24 @@ func (m model) handleStreamEvent(msg streamEventMsg) (tea.Model, tea.Cmd) {
 			ToolName: evt.toolName,
 			ToolArgs: evt.toolArgs,
 		}
-		m.viewport.SetContent(formatHistory(m.history, m.streamText, m.pendingTool))
+		formatHistory(&m)
 		m.viewport.GotoBottom()
 		return m, waitForStreamEvent(m.streamChan)
 
 	case eventToolResult:
-		m.history = append(m.history, message{
+		m.history = append(m.history, &message{
 			Role:       msgToolCall,
 			ToolCallID: evt.toolCallID,
 			ToolName:   evt.toolName,
 			ToolArgs:   evt.toolArgs,
 		})
-		m.history = append(m.history, message{
+		m.history = append(m.history, &message{
 			Role:       msgToolResult,
 			ToolCallID: evt.toolCallID,
 			Content:    evt.toolResult,
 		})
 		m.pendingTool = nil
-		m.viewport.SetContent(formatHistory(m.history, m.streamText, nil))
+		formatHistory(&m)
 		m.viewport.GotoBottom()
 		return m, waitForStreamEvent(m.streamChan)
 
@@ -137,11 +137,11 @@ func (m model) handleStreamEvent(msg streamEventMsg) (tea.Model, tea.Cmd) {
 		m.pendingTool = nil
 		m.streamChan = nil
 		m.input.Focus()
-		m.viewport.SetContent(formatHistory(m.history, "", nil))
+		formatHistory(&m)
 		m.viewport.GotoBottom()
 
 	case eventError:
-		m.history = append(m.history, message{
+		m.history = append(m.history, &message{
 			Role:    msgAssistant,
 			Content: fmt.Sprintf("Error: %v", evt.err),
 		})
@@ -149,7 +149,7 @@ func (m model) handleStreamEvent(msg streamEventMsg) (tea.Model, tea.Cmd) {
 		m.streamText = ""
 		m.pendingTool = nil
 		m.streamChan = nil
-		m.viewport.SetContent(formatHistory(m.history, "", nil))
+		formatHistory(&m)
 		m.viewport.GotoBottom()
 	}
 	return m, nil
@@ -159,6 +159,10 @@ func (m model) handleResize(msg tea.WindowSizeMsg) (tea.Model, tea.Cmd) {
 	m.terminalWidth = msg.Width
 	m.terminalHeight = msg.Height
 	m.input.SetWidth(msg.Width)
+
+	for _, h := range m.history {
+		h.Rendered = ""
+	}
 
 	if !m.ready {
 		m.viewport = viewport.New(
